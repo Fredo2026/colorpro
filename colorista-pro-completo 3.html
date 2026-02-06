@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Colorista Pro - Colorimetria Capilar Profissional</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  
+  <!-- React & ReactDOM via CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Tailwind Config -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: '#ec5b13',
+            secondary: '#6366f1',
+            'bg-light': '#f8f7f5',
+            'bg-dark': '#0f172a',
+            'star-dark': '#23170f',
+            'card-dark': '#1e293b',
+          },
+          fontFamily: {
+            sans: ['"Public Sans"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    body {
+      background-color: #f8f7f5;
+      margin: 0;
+      padding: 0;
+    }
+    
+    .dark body {
+      background-color: #0f172a;
+    }
+    
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .animate-fade-in {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // ==================== TYPES & CONSTANTS ====================
+    
+    const ColorType = {
+      PRIMARY: 'Primária',
+      SECONDARY: 'Secundária',
+      TERTIARY: 'Terciária'
+    };
+
+    const COLORS = {
+      'Amarelo': { 
+        name: 'Amarelo', 
+        hex: '#FFEE00', 
+        type: ColorType.PRIMARY, 
+        info: 'Reflexo .3 | Fundo 9-10', 
+        neutralizes: 'Violeta (Irised/Pérola)', 
+        quote: 'O amarelo é predominante em alturas de tom 9 e 10.', 
+        neutralColorHex: '#8000FF',
+        reflectionCode: '.3'
+      },
+      'Vermelho': { 
+        name: 'Vermelho', 
+        hex: '#FF0000', 
+        type: ColorType.PRIMARY, 
+        info: 'Reflexo .6 | Fundo 5-6', 
+        neutralizes: 'Verde (Mate)', 
+        quote: 'O vermelho é intenso em alturas de tom 5 e 6.', 
+        neutralColorHex: '#00FF00',
+        reflectionCode: '.6'
+      },
+      'Azul': { 
+        name: 'Azul', 
+        hex: '#0000FF', 
+        type: ColorType.PRIMARY, 
+        info: 'Reflexo .1 | Fundo 1-4', 
+        neutralizes: 'Laranja (Cobre)', 
+        quote: 'O azul neutraliza o laranja indesejado em tons médios.', 
+        neutralColorHex: '#FF8000',
+        reflectionCode: '.1'
+      },
+      'Verde': { 
+        name: 'Verde', 
+        hex: '#00FF00', 
+        type: ColorType.SECONDARY, 
+        info: 'Reflexo .7 | Mate', 
+        neutralizes: 'Vermelho', 
+        quote: 'Composto por azul e amarelo. Neutraliza o vermelho.', 
+        neutralColorHex: '#FF0000',
+        reflectionCode: '.7'
+      },
+      'Laranja': { 
+        name: 'Laranja', 
+        hex: '#FF8000', 
+        type: ColorType.SECONDARY, 
+        info: 'Reflexo .4 | Cobre', 
+        neutralizes: 'Azul', 
+        quote: 'Composto por vermelho e amarelo. Neutraliza tons azulados.', 
+        neutralColorHex: '#0000FF',
+        reflectionCode: '.4'
+      },
+      'Violeta': { 
+        name: 'Violeta', 
+        hex: '#8000FF', 
+        type: ColorType.SECONDARY, 
+        info: 'Reflexo .2 | Irisado', 
+        neutralizes: 'Amarelo', 
+        quote: 'Composto por azul e vermelho. Neutraliza o amarelo ouro.', 
+        neutralColorHex: '#FFEE00',
+        reflectionCode: '.2'
+      },
+      'Amarelo-Verde': { 
+        name: 'Amarelo-Verde', 
+        hex: '#9ACD32', 
+        type: ColorType.TERTIARY, 
+        info: 'Reflexo Mate Dourado', 
+        neutralizes: 'Vermelho-Violeta', 
+        quote: 'Mistura de Amarelo e Verde.', 
+        neutralColorHex: '#C71585',
+        reflectionCode: '.73'
+      },
+      'Amarelo-Laranja': { 
+        name: 'Amarelo-Laranja', 
+        hex: '#FFAE00', 
+        type: ColorType.TERTIARY, 
+        info: 'Reflexo Dourado Acobreado', 
+        neutralizes: 'Azul-Violeta', 
+        quote: 'Mistura de Amarelo e Laranja.', 
+        neutralColorHex: '#4B0082',
+        reflectionCode: '.34'
+      },
+      'Vermelho-Laranja': { 
+        name: 'Vermelho-Laranja', 
+        hex: '#FF4500', 
+        type: ColorType.TERTIARY, 
+        info: 'Reflexo Cobre Avermelhado', 
+        neutralizes: 'Azul-Verde', 
+        quote: 'Mistura de Vermelho e Laranja.', 
+        neutralColorHex: '#008B8B',
+        reflectionCode: '.64'
+      },
+      'Vermelho-Violeta': { 
+        name: 'Vermelho-Violeta', 
+        hex: '#C71585', 
+        type: ColorType.TERTIARY, 
+        info: 'Reflexo Acaju/Violine', 
+        neutralizes: 'Amarelo-Verde', 
+        quote: 'Mistura de Vermelho e Violeta.', 
+        neutralColorHex: '#9ACD32',
+        reflectionCode: '.62'
+      },
+      'Azul-Violeta': { 
+        name: 'Azul-Violeta', 
+        hex: '#4B0082', 
+        type: ColorType.TERTIARY, 
+        info: 'Reflexo Irisado Profundo', 
+        neutralizes: 'Amarelo-Laranja', 
+        quote: 'Mistura de Azul e Violeta.', 
+        neutralColorHex: '#FFAE00',
+        reflectionCode: '.12'
+      },
+      'Azul-Verde': { 
+        name: 'Azul-Verde', 
+        hex: '#008B8B', 
+        type: ColorType.TERTIARY, 
+        info: 'Reflexo Mate Profundo', 
+        neutralizes: 'Vermelho-Laranja', 
+        quote: 'Mistura de Azul e Verde.', 
+        neutralColorHex: '#FF4500',
+        reflectionCode: '.17'
+      }
+    };
+
+    const HAIR_LEVELS = {
+      6: { level: 6, label: 'Vermelho', color: '#B1432E', neutralizerTarget: 'Verde (.7)' },
+      7: { level: 7, label: 'Laranja', color: '#D96A2B', neutralizerTarget: 'Azul (.1)' },
+      8: { level: 8, label: 'Amarelo', color: '#EBB035', neutralizerTarget: 'Violeta (.2)' },
+      9: { level: 9, label: 'Amarelo Claro', color: '#F2D460', neutralizerTarget: 'Violeta (.2)' },
+      10: { level: 10, label: 'Amarelo Claríssimo', color: '#F9E8B2', neutralizerTarget: 'Violeta (.2)' }
+    };
+
+    const COLOR_ORDER = [
+      'Amarelo', 'Amarelo-Laranja', 'Laranja', 'Vermelho-Laranja', 
+      'Vermelho', 'Vermelho-Violeta', 'Violeta', 'Azul-Violeta', 
+      'Azul', 'Azul-Verde', 'Verde', 'Amarelo-Verde'
+    ];
+
+    // ==================== COMPONENTS ====================
+
+    // Layout Component
+    const Layout = ({ children, currentPage, setCurrentPage }) => {
+      const navItems = [
+        { path: 'home', label: 'Início', icon: 'home', fill: true },
+        { path: 'star', label: 'Estrela', icon: 'palette', fill: true },
+        { path: 'calculator', label: 'Neutralizador', icon: 'calculate', fill: true },
+      ];
+
+      return (
+        <div className="relative w-full max-w-[430px] mx-auto min-h-screen bg-bg-light dark:bg-bg-dark overflow-hidden flex flex-col shadow-2xl ring-1 ring-slate-200 dark:ring-slate-800">
+          <div className="flex-1 overflow-y-auto pb-28 no-scrollbar">
+            {children}
+          </div>
+          
+          <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-around z-50 rounded-t-3xl shadow-[0_-10px_30px_rgba(0,0,0,0.1)]">
+            {navItems.map((item) => (
+              <button 
+                key={item.path} 
+                onClick={() => setCurrentPage(item.path)}
+                className={`flex flex-col items-center gap-1 transition-all duration-300 ${currentPage === item.path ? 'text-primary scale-110' : 'text-slate-400'}`}
+              >
+                <span 
+                  className="material-symbols-outlined text-[26px]" 
+                  style={currentPage === item.path ? {fontVariationSettings: "'FILL' 1"} : {}}
+                >
+                  {item.icon}
+                </span>
+                <span className="text-[10px] font-bold tracking-tight">{item.label}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+      );
+    };
+
+    // Dashboard Component
+    const Dashboard = ({ setCurrentPage }) => {
+      const courseLink = 'https://pay.hotmart.com/T102001672E?off=rg4xgsq1&bid=1770247196881';
+
+      return (
+        <div className="flex flex-col min-h-screen">
+          <header className="sticky top-0 z-40 bg-bg-light/80 dark:bg-bg-dark/80 backdrop-blur-md px-6 py-6 flex items-center justify-between">
+            <div>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest mb-1">Colorista Pro</p>
+              <h2 className="text-2xl font-black text-slate-900 dark:text-white leading-tight">Olá, Estilista!</h2>
+            </div>
+            <div className="size-12 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20 ring-4 ring-primary/10">
+              <span className="material-symbols-outlined text-white text-2xl">person</span>
+            </div>
+          </header>
+
+          <main className="flex-1">
+            <section className="mt-2">
+              <div className="px-6 mb-4 flex items-center justify-between">
+                <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">Expert Academy</h3>
+                <button onClick={() => setCurrentPage('academy')} className="text-primary text-[10px] font-black uppercase tracking-wider hover:opacity-70 transition-opacity">Ver todos</button>
+              </div>
+              
+              <div className="flex overflow-x-auto no-scrollbar gap-5 px-6 pb-6">
+                <div className="flex-none w-[320px] bg-white dark:bg-slate-800 rounded-[2rem] overflow-hidden shadow-2xl shadow-black/5 ring-1 ring-slate-200 dark:ring-slate-700">
+                  <div className="h-48 w-full bg-cover bg-center relative" style={{backgroundImage: 'url("https://images.unsplash.com/photo-1634449571010-02389ed0f9b0?q=80&w=800&auto=format&fit=crop")'}}>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                    <div className="absolute bottom-4 left-4 flex gap-2">
+                      <span className="px-2 py-1 bg-primary text-white text-[8px] font-black uppercase rounded-lg">Exclusivo</span>
+                    </div>
+                  </div>
+                  <div className="p-6">
+                    <p className="text-xl font-black text-slate-900 dark:text-white leading-tight mb-2">Colorimetria Avançada</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-medium">Aprenda colorimetria profissional, do zero ao avançado.</p>
+                    <a 
+                      href={courseLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-6 w-full bg-slate-900 dark:bg-primary text-white text-[10px] font-black py-4 rounded-2xl shadow-xl hover:opacity-90 transition-all uppercase tracking-widest block text-center"
+                    >
+                      QUERO APRENDER MAIS
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex-none w-[280px] bg-white dark:bg-slate-800 rounded-[2rem] overflow-hidden shadow-2xl shadow-black/5 ring-1 ring-slate-200 dark:ring-slate-700">
+                  <div className="h-48 w-full bg-cover bg-center relative" style={{backgroundImage: 'url("https://images.unsplash.com/photo-1562322140-8baeececf3df?q=80&w=800&auto=format&fit=crop")'}}>
+                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                     <div className="absolute bottom-4 left-4 flex gap-2">
+                      <span className="px-2 py-1 bg-primary text-white text-[8px] font-black uppercase rounded-lg">Exclusivo</span>
+                    </div>
+                  </div>
+                  <div className="p-6">
+                    <p className="text-lg font-black text-slate-900 dark:text-white leading-tight mb-2">Camuflagem dos Brancos</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Técnicas profissionais com produtos que você já tem.</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="mt-6 px-6">
+              <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight mb-5">Ferramentas de Bancada</h3>
+              <div className="grid grid-cols-1 gap-5">
+                <button onClick={() => setCurrentPage('calculator')} className="relative group h-40 rounded-[2rem] overflow-hidden flex items-center p-6 shadow-2xl shadow-black/10 bg-slate-900">
+                  <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/60 to-transparent z-10"></div>
+                  <div className="absolute inset-0 bg-cover bg-center opacity-50" style={{backgroundImage: 'url("https://images.unsplash.com/photo-1633681926022-84c23e8cb2d6?q=80&w=600&auto=format&fit=crop")'}}></div>
+                  <div className="relative z-20 flex items-center gap-5">
+                    <div className="size-16 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center ring-1 ring-white/20">
+                      <span className="material-symbols-outlined text-white text-4xl">calculate</span>
+                    </div>
+                    <div>
+                      <p className="text-white font-black text-xl leading-tight tracking-tight">Neutralizador Pro</p>
+                      <p className="text-white/70 text-xs font-bold">Cálculo exato de corretores</p>
+                    </div>
+                  </div>
+                </button>
+
+                <button onClick={() => setCurrentPage('star')} className="relative group h-40 rounded-[2rem] overflow-hidden flex items-center p-6 shadow-2xl shadow-black/5 bg-gradient-to-r from-orange-500 to-violet-600">
+                   <div className="absolute inset-0 bg-cover bg-center opacity-30 mix-blend-overlay" style={{backgroundImage: 'url("https://images.unsplash.com/photo-1527799822367-a48869a7b44b?q=80&w=600&auto=format&fit=crop")'}}></div>
+                   <div className="relative z-20 flex items-center gap-5">
+                      <div className="size-16 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center ring-1 ring-white/30">
+                        <span className="material-symbols-outlined text-white text-4xl">palette</span>
+                      </div>
+                      <div>
+                        <p className="text-white font-black text-xl leading-tight tracking-tight">Estrela de Oswald</p>
+                        <p className="text-white/80 text-xs font-bold">Guia visual de neutralização</p>
+                      </div>
+                   </div>
+                   <div className="absolute right-6 opacity-20 pointer-events-none">
+                     <span className="material-symbols-outlined text-8xl text-white">auto_awesome</span>
+                   </div>
+                </button>
+              </div>
+            </section>
+          </main>
+        </div>
+      );
+    };
+
+    // Oswald Star Component
+    const OswaldStar = ({ setCurrentPage }) => {
+      const [selectedColorKey, setSelectedColorKey] = useState('Amarelo');
+      const active = COLORS[selectedColorKey] || COLORS['Amarelo'];
+
+      return (
+        <div className="flex flex-col min-h-screen bg-bg-light dark:bg-star-dark">
+          <header className="sticky top-0 z-40 bg-bg-light/80 dark:bg-star-dark/80 backdrop-blur-md p-4 flex items-center justify-between border-b border-slate-200 dark:border-white/5">
+            <button 
+              onClick={() => setCurrentPage('home')} 
+              className="text-slate-900 dark:text-white size-10 flex items-center justify-center rounded-full hover:bg-slate-200 dark:hover:bg-white/10"
+            >
+              <span className="material-symbols-outlined">arrow_back_ios</span>
+            </button>
+            <div className="flex flex-col items-center">
+              <span className="text-[10px] uppercase tracking-widest text-primary font-black">Estrela de Oswald</span>
+              <h2 className="text-slate-900 dark:text-white text-base font-bold leading-tight">Cores e Neutralização</h2>
+            </div>
+            <div className="size-10"></div>
+          </header>
+
+          <main className="flex-1 flex flex-col items-center justify-center p-6 relative">
+            <div className="relative w-full aspect-square max-w-[340px] flex items-center justify-center">
+              <div className="absolute inset-4 rounded-full border border-dashed border-slate-300 dark:border-white/10"></div>
+              
+              {COLOR_ORDER.map((key, index) => {
+                const angle = (index * 30 - 90) * (Math.PI / 180);
+                const radius = 130;
+                const x = Math.cos(angle) * radius;
+                const y = Math.sin(angle) * radius;
+                const colorData = COLORS[key];
+                
+                let size = "w-10 h-10";
+                let fontSize = "text-[6px]";
+                let border = "border-2";
+                
+                if (colorData.type === ColorType.PRIMARY) {
+                  size = "w-16 h-16";
+                  fontSize = "text-[8px]";
+                  border = "border-4";
+                } else if (colorData.type === ColorType.SECONDARY) {
+                  size = "w-12 h-12";
+                  fontSize = "text-[7px]";
+                  border = "border-2";
+                }
+
+                return (
+                  <div 
+                    key={key}
+                    onClick={() => setSelectedColorKey(key)} 
+                    className={`absolute ${size} rounded-full shadow-lg ${border} border-white/40 flex items-center justify-center cursor-pointer transition-all duration-300 z-30 group`}
+                    style={{
+                      backgroundColor: colorData.hex,
+                      left: `calc(50% + ${x}px - ${parseInt(size.split('-')[1]) * 2}px)`,
+                      top: `calc(50% + ${y}px - ${parseInt(size.split('-')[1]) * 2}px)`,
+                      transform: selectedColorKey === key ? 'scale(1.25)' : 'scale(1)',
+                      boxShadow: selectedColorKey === key ? `0 0 25px ${colorData.hex}cc` : 'none'
+                    }}
+                  >
+                    <div className="absolute inset-0 rounded-full opacity-0 group-hover:opacity-100 bg-white/20 transition-opacity"></div>
+                    {(colorData.type === ColorType.PRIMARY || colorData.type === ColorType.SECONDARY) && (
+                      <span className={`${fontSize} font-black ${['Amarelo', 'Verde', 'Laranja', 'Amarelo-Verde', 'Amarelo-Laranja'].includes(key) ? 'text-black/70' : 'text-white/90'} uppercase text-center leading-none px-1 pointer-events-none`}>
+                        {key.replace('-', '\n')}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+
+              <div className="z-10 w-24 h-24 rounded-full bg-gradient-to-br from-slate-500 to-slate-950 flex flex-col items-center justify-center text-center p-2 border-4 border-slate-900 shadow-2xl ring-2 ring-white/5">
+                <span className="text-[10px] font-bold text-white opacity-60 uppercase tracking-tighter">Neutro</span>
+                <span className="text-xs font-black text-white uppercase leading-tight">Marrom / Bege</span>
+              </div>
+            </div>
+
+            <div className="mt-8 text-center max-w-xs">
+              <p className="text-slate-500 dark:text-slate-400 text-xs font-medium">Toque nas cores para ver as propriedades de neutralização e reflexos técnicos.</p>
+            </div>
+          </main>
+
+          <div className="mx-4 mb-8 p-6 rounded-3xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-2xl backdrop-blur-lg">
+            <div className="flex items-center gap-5 mb-5">
+              <div className="size-16 rounded-2xl border-4 border-white/20 shadow-inner ring-1 ring-black/5" style={{backgroundColor: active.hex}}></div>
+              <div className="flex-1">
+                <div className="flex items-center justify-between mb-1">
+                  <h4 className="text-slate-900 dark:text-white font-black text-xl">{active.name}</h4>
+                  <span className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider ${active.type === ColorType.PRIMARY ? 'bg-primary/20 text-primary' : active.type === ColorType.SECONDARY ? 'bg-secondary/20 text-secondary' : 'bg-slate-500/20 text-slate-500 dark:text-slate-300'}`}>
+                    {active.type}
+                  </span>
+                </div>
+                <p className="text-slate-500 dark:text-slate-400 text-xs font-semibold">{active.info}</p>
+              </div>
+            </div>
+            
+            <div className="space-y-4">
+              <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 dark:bg-white/5 transition-colors">
+                <div className="size-10 rounded-full flex items-center justify-center shadow-md" style={{backgroundColor: active.neutralColorHex}}>
+                  <span className="material-symbols-outlined text-white text-xl">sync</span>
+                </div>
+                <div className="flex-1">
+                  <p className="text-[9px] uppercase font-black text-slate-400 dark:text-slate-500 tracking-widest">Neutraliza</p>
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{active.neutralizes}</p>
+                </div>
+              </div>
+              <div className="p-4 rounded-2xl border border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-transparent">
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed italic font-medium">
+                  "{active.quote}"
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // Neutralizer Calculator Component
+    const NeutralizerCalculator = ({ setCurrentPage }) => {
+      const [fundo, setFundo] = useState(8);
+      const [massa, setMassa] = useState(60);
+
+      const cmPer60g = 11 - fundo;
+      const totalCm = (massa / 60) * cmPer60g;
+
+      return (
+        <div className="flex flex-col min-h-screen bg-bg-light dark:bg-bg-dark">
+          <header className="sticky top-0 z-40 bg-bg-light/80 dark:bg-bg-dark/80 backdrop-blur-md p-4 flex items-center justify-between border-b border-slate-200 dark:border-white/5">
+            <button 
+              onClick={() => setCurrentPage('home')} 
+              className="text-slate-900 dark:text-white size-10 flex items-center justify-center rounded-full hover:bg-slate-200 dark:hover:bg-white/10"
+            >
+              <span className="material-symbols-outlined">arrow_back_ios</span>
+            </button>
+            <div className="flex flex-col items-center">
+              <span className="text-[10px] uppercase tracking-widest text-primary font-black">Calculadora</span>
+              <h2 className="text-slate-900 dark:text-white text-base font-bold leading-tight">Neutralizador Pro</h2>
+            </div>
+            <div className="size-10"></div>
+          </header>
+
+          <div className="p-6 pb-32">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="size-12 rounded-2xl bg-primary/10 flex items-center justify-center">
+                <span className="material-symbols-outlined text-primary">colorize</span>
+              </div>
+              <div>
+                <h3 className="text-slate-900 dark:text-white text-lg font-black leading-tight tracking-tight">Altura de Tom Alvo</h3>
+                <p className="text-slate-500 dark:text-slate-400 text-xs font-medium">Fundo de clareamento ou tom desejado</p>
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-5 gap-3 mb-10">
+              {[6, 7, 8, 9, 10].map(lvl => (
+                <button 
+                  key={lvl} 
+                  onClick={() => setFundo(lvl)} 
+                  className={`flex flex-col items-center gap-2 transition-all duration-300 ${fundo === lvl ? 'scale-110' : 'opacity-40 grayscale-[0.5]'}`}
+                >
+                  <div 
+                    className={`w-full aspect-square rounded-2xl flex items-center justify-center shadow-lg relative ${fundo === lvl ? 'ring-4 ring-primary ring-offset-4 dark:ring-offset-bg-dark' : 'border border-white/10'}`} 
+                    style={{backgroundColor: HAIR_LEVELS[lvl].color}}
+                  >
+                    <span className={`text-base font-black drop-shadow-md z-10 ${lvl >= 8 ? 'text-slate-900' : 'text-white'}`}>{lvl}</span>
+                  </div>
+                  <span className={`text-[8px] font-black uppercase tracking-tighter text-center leading-[1.1] min-h-[22px] flex items-center justify-center ${fundo === lvl ? 'text-primary' : 'text-slate-500'}`}>
+                    {HAIR_LEVELS[lvl].label}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-6">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="size-12 rounded-2xl bg-secondary/10 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-secondary">scale</span>
+                </div>
+                <div>
+                  <h3 className="text-slate-900 dark:text-white text-lg font-black leading-tight tracking-tight">Massa de Coloração</h3>
+                  <p className="text-slate-500 dark:text-slate-400 text-xs font-medium">Peso do creme colorante base (excluindo oxidante)</p>
+                </div>
+              </div>
+              
+              <div className="bg-white dark:bg-card-dark rounded-[2.5rem] p-8 border border-slate-200 dark:border-white/5 shadow-xl shadow-black/5">
+                <div className="flex w-full items-center justify-between mb-8">
+                  <p className="text-slate-700 dark:text-slate-300 text-sm font-bold">Quantidade de Tinta</p>
+                  <div className="px-6 py-3 bg-secondary/10 rounded-2xl">
+                    <p className="text-secondary text-3xl font-black">{massa}<span className="text-sm ml-1">g</span></p>
+                  </div>
+                </div>
+                <input 
+                  type="range" 
+                  min="5" 
+                  max="120" 
+                  step="5"
+                  value={massa} 
+                  onChange={(e) => setMassa(parseInt(e.target.value))}
+                  className="w-full h-4 bg-slate-200 dark:bg-slate-700 rounded-full appearance-none cursor-pointer accent-secondary"
+                />
+                <div className="flex w-full justify-between text-[10px] text-slate-400 font-black uppercase tracking-widest mt-5">
+                  <span>5g</span>
+                  <span>120g</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-12">
+              <div className="bg-slate-900 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden ring-1 ring-white/10">
+                <div className="absolute top-0 right-0 p-8 opacity-10">
+                  <span className="material-symbols-outlined text-[120px] text-white">science</span>
+                </div>
+                
+                <div className="relative z-10">
+                  <div className="flex items-center gap-2 mb-8">
+                    <span className="px-3 py-1 bg-primary text-white text-[9px] font-black uppercase rounded-lg tracking-widest">Fórmula Pro</span>
+                    <span className="px-3 py-1 bg-white/10 text-white/60 text-[9px] font-black uppercase rounded-lg tracking-widest">Base 60g</span>
+                  </div>
+                  
+                  <div className="space-y-8">
+                    <div className="flex flex-col gap-2 border-b border-white/10 pb-8">
+                      <p className="text-white/50 text-[10px] font-black uppercase tracking-widest">Corretor Necessário</p>
+                      <div className="flex items-baseline gap-3">
+                        <p className="text-white text-7xl font-black tracking-tighter">
+                          {totalCm.toFixed(1)}
+                        </p>
+                        <span className="text-2xl font-black text-primary">cm lineares</span>
+                      </div>
+                      <p className="text-primary text-sm font-bold mt-2">
+                        Usar Corretor {HAIR_LEVELS[fundo].neutralizerTarget}
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4">
+                      <div className="bg-white/5 rounded-3xl p-6 border border-white/5">
+                        <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest mb-4">Memória de Cálculo (Regra 11)</p>
+                        <div className="space-y-2 font-mono text-xs">
+                          <div className="flex justify-between text-white/80">
+                            <span>Padrão para 60g:</span>
+                            <span className="font-bold">11 - {fundo} = {cmPer60g}cm</span>
+                          </div>
+                          <div className="flex justify-between text-white/80">
+                            <span>Equivalência ({massa}g):</span>
+                            <span className="font-bold">({massa}g / 60g) × {cmPer60g}cm</span>
+                          </div>
+                          <div className="pt-2 mt-2 border-t border-white/10 flex justify-between text-primary font-bold text-sm">
+                            <span>Resultado Final:</span>
+                            <span>{totalCm.toFixed(2)} cm lineares</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-4 bg-white/5 p-5 rounded-3xl border border-white/5">
+                      <span className="material-symbols-outlined text-primary">info</span>
+                      <p className="text-white/70 text-[11px] leading-relaxed font-medium">
+                        <strong className="text-white">Atenção:</strong> A Regra do 11 é calculada tradicionalmente sobre <span className="text-primary">60g de massa</span>. Para quantidades menores ou maiores, o aplicativo realiza a equivalência matemática exata para evitar sobrecarga de pigmento ou falta de neutralização.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // Academy Component
+    const Academy = ({ setCurrentPage }) => {
+      const courses = [
+        {
+          title: 'Colorimetria Avançada',
+          description: 'Aprenda colorimetria profissional, do zero ao avançado.',
+          image: 'https://images.unsplash.com/photo-1634449571010-02389ed0f9b0?q=80&w=800&auto=format&fit=crop',
+          tag: 'Exclusivo',
+          link: 'https://pay.hotmart.com/T102001672E?off=rg4xgsq1&bid=1770247196881'
+        },
+        {
+          title: 'Camuflagem Profissional dos Brancos',
+          description: 'Aprenda as técnicas de camuflagem de brancos com os produtos que você já tem em seu salão.',
+          image: 'https://images.unsplash.com/photo-1562322140-8baeececf3df?q=80&w=800&auto=format&fit=crop',
+          tag: 'Exclusivo',
+          link: 'https://pay.hotmart.com/H74899805V?off=3fbodgz1'
+        }
+      ];
+
+      return (
+        <div className="flex flex-col min-h-screen bg-bg-light dark:bg-bg-dark">
+          <header className="sticky top-0 z-40 bg-bg-light/80 dark:bg-bg-dark/80 backdrop-blur-md p-4 flex items-center justify-between border-b border-slate-200 dark:border-white/5">
+            <button 
+              onClick={() => setCurrentPage('home')} 
+              className="text-slate-900 dark:text-white size-10 flex items-center justify-center rounded-full hover:bg-slate-200 dark:hover:bg-white/10"
+            >
+              <span className="material-symbols-outlined">arrow_back_ios</span>
+            </button>
+            <div className="flex flex-col items-center">
+              <span className="text-[10px] uppercase tracking-widest text-primary font-black">Plataforma</span>
+              <h2 className="text-slate-900 dark:text-white text-base font-bold leading-tight">Expert Academy</h2>
+            </div>
+            <div className="size-10"></div>
+          </header>
+
+          <main className="p-6 space-y-6">
+            {courses.map((course, index) => (
+              <div 
+                key={index} 
+                className="bg-white dark:bg-slate-800 rounded-[2rem] overflow-hidden shadow-xl shadow-black/5 ring-1 ring-slate-200 dark:ring-slate-700 animate-fade-in"
+                style={{ animationDelay: `${index * 100}ms` }}
+              >
+                <div className="h-48 w-full bg-cover bg-center relative" style={{backgroundImage: `url("${course.image}")`}}>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                  <div className="absolute bottom-4 left-4 flex gap-2">
+                    <span className={`px-2 py-1 ${course.tag === 'Exclusivo' ? 'bg-primary' : 'bg-slate-600'} text-white text-[8px] font-black uppercase rounded-lg`}>{course.tag}</span>
+                  </div>
+                </div>
+                <div className="p-6">
+                  <p className="text-xl font-black text-slate-900 dark:text-white leading-tight mb-2">{course.title}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-medium">{course.description}</p>
+                  <a 
+                    href={course.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-6 w-full bg-slate-900 dark:bg-primary text-white text-[10px] font-black py-4 rounded-2xl shadow-xl hover:opacity-90 transition-all uppercase tracking-widest block text-center"
+                  >
+                    COMEÇAR AGORA
+                  </a>
+                </div>
+              </div>
+            ))}
+          </main>
+        </div>
+      );
+    };
+
+    // Main App Component
+    const App = () => {
+      const [currentPage, setCurrentPage] = useState('home');
+
+      const renderPage = () => {
+        switch(currentPage) {
+          case 'home':
+            return <Dashboard setCurrentPage={setCurrentPage} />;
+          case 'star':
+            return <OswaldStar setCurrentPage={setCurrentPage} />;
+          case 'calculator':
+            return <NeutralizerCalculator setCurrentPage={setCurrentPage} />;
+          case 'academy':
+            return <Academy setCurrentPage={setCurrentPage} />;
+          default:
+            return <Dashboard setCurrentPage={setCurrentPage} />;
+        }
+      };
+
+      return (
+        <Layout currentPage={currentPage} setCurrentPage={setCurrentPage}>
+          {renderPage()}
+        </Layout>
+      );
+    };
+
+    // Render App
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
